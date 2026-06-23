@@ -28,6 +28,7 @@ export default function Contact() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
 
   const validateForm = () => {
     const tempErrors = {};
@@ -61,21 +62,47 @@ export default function Contact() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
+    setSubmitSuccess(false);
 
-    // Simulate network submission delay
-    setTimeout(() => {
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          access_key: "0bbc9fa4-14f3-4f4f-a39f-3c9b58e42701",
+          name: formData.name,
+          email: formData.email,
+          subject: `Portfolio Contact: ${formData.subject}`,
+          message: formData.message,
+          from_name: formData.name
+        })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setSubmitSuccess(true);
+        setFormData({ name: '', email: '', subject: '', message: '' });
+        // Clear success banner after 5 seconds
+        setTimeout(() => setSubmitSuccess(false), 5000);
+      } else {
+        setSubmitError(result.message || 'Something went wrong. Please try again.');
+      }
+    } catch (err) {
+      console.error("Form submission error:", err);
+      setSubmitError('Failed to send message. Please check your network connection.');
+    } finally {
       setIsSubmitting(false);
-      setSubmitSuccess(true);
-      setFormData({ name: '', email: '', subject: '', message: '' });
-      
-      // Clear success banner after 5 seconds
-      setTimeout(() => setSubmitSuccess(false), 5000);
-    }, 1800);
+    }
   };
 
   return (
@@ -260,6 +287,32 @@ export default function Contact() {
                 >
                   <CheckCircle2 size={16} />
                   <span>Your message was transmitted successfully!</span>
+                </motion.div>
+              )}
+
+              {/* ERROR BANNER */}
+              {submitError && (
+                <motion.div 
+                  className="form-error-msg"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  style={{ 
+                    marginTop: '1rem',
+                    padding: '1rem',
+                    borderRadius: '8px',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.2)',
+                    color: '#ef4444',
+                    fontSize: '0.95rem',
+                    textAlign: 'center',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem'
+                  }}
+                >
+                  <AlertCircle size={16} />
+                  <span>{submitError}</span>
                 </motion.div>
               )}
             </form>
